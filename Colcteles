@@ -1,0 +1,182 @@
+// Archivo: src/screens/RecipeDetailScreen.js
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+// Nota: En una app real, el 'route' vendría de la navegación (ej. React Navigation)
+// y contendría el ID del cóctel.
+// Para este ejemplo, usaremos un ID fijo (ID: 3 para Margarita)
+const MOCK_COCKTAIL_ID = 3; 
+const API_BASE_URL = 'http://192.168.1.5:8000'; // **Usar tu IP de red local**
+
+const RecipeDetailScreen = ({ route }) => {
+    // const cocktailId = route.params?.cocktailId || MOCK_COCKTAIL_ID; // Versión real
+    const cocktailId = MOCK_COCKTAIL_ID; // Versión de ejemplo
+    
+    const [recipe, setRecipe] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    // --- LÓGICA DE OBTENER LA RECETA ---
+    useEffect(() => {
+        const fetchRecipe = async () => {
+            setLoading(true);
+            setError(null);
+            
+            const url = `${API_BASE_URL}/api/v1/cocktails/${cocktailId}`;
+
+            try {
+                const response = await fetch(url);
+                
+                if (response.status === 404) {
+                    throw new Error("Receta no encontrada (404)");
+                }
+                if (!response.ok) {
+                    throw new Error(`Error en la API: ${response.status}`);
+                }
+
+                const data = await response.json();
+                setRecipe(data);
+                
+            } catch (err) {
+                console.error("Error fetching recipe:", err);
+                setError("No se pudo cargar la receta. Verifica el servidor.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchRecipe();
+    }, [cocktailId]); // Se ejecuta cada vez que el ID del cóctel cambia
+
+    // --- Estados de la Pantalla ---
+    if (loading) {
+        return (
+            <View style={styles.centerContainer}>
+                <ActivityIndicator size="large" color="#0000ff" />
+                <Text>Cargando receta...</Text>
+            </View>
+        );
+    }
+
+    if (error || !recipe) {
+        return (
+            <View style={styles.centerContainer}>
+                <Ionicons name="alert-circle-outline" size={50} color="red" />
+                <Text style={styles.errorText}>{error || "Receta no disponible."}</Text>
+            </View>
+        );
+    }
+    
+    // Si la receta cargó correctamente, la mostramos
+    return (
+        <ScrollView style={styles.container}>
+            
+            {/* 1. Encabezado e Imagen */}
+            <View style={styles.header}>
+                <Text style={styles.title}>{recipe.nombre}</Text>
+                <Text style={styles.subtitle}>Base: {recipe.licor_base} | Copa: {recipe.cristaleria}</Text>
+                
+                <Image 
+                    source={{ uri: `https://via.placeholder.com/400/0000FF/808080?text=${recipe.nombre.replace(' ', '+')}` }} 
+                    style={styles.mainImage} 
+                />
+            </View>
+
+            {/* 2. Ingredientes */}
+            <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Ingredientes</Text>
+                {recipe.ingredientes.map((ing, index) => (
+                    <View key={index} style={styles.ingredientItem}>
+                        <Ionicons name="wine" size={18} color="#C2185B" style={{ marginRight: 10 }} />
+                        <Text style={styles.ingredientText}>
+                            <Text style={styles.ingredientAmount}>{ing.cantidad} {ing.unidad}</Text> de <Text style={styles.ingredientName}>{ing.nombre}</Text>
+                        </Text>
+                    </View>
+                ))}
+            </View>
+
+            {/* 3. Instrucciones */}
+            <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Instrucciones</Text>
+                <Text style={styles.instructionsText}>{recipe.instrucciones}</Text>
+            </View>
+            
+            <View style={{ height: 50 }} /> {/* Espacio al final */}
+        </ScrollView>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#fff',
+    },
+    centerContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#fff',
+    },
+    header: {
+        alignItems: 'center',
+        padding: 20,
+        backgroundColor: '#FCE4EC', // Rosa muy claro
+    },
+    title: {
+        fontSize: 28,
+        fontWeight: 'bold',
+        color: '#C2185B',
+        marginBottom: 5,
+    },
+    subtitle: {
+        fontSize: 14,
+        color: '#6A1B9A', // Morado oscuro
+        marginBottom: 15,
+    },
+    mainImage: {
+        width: '100%',
+        height: 250,
+        borderRadius: 10,
+        marginTop: 10,
+    },
+    section: {
+        padding: 20,
+        borderBottomWidth: 1,
+        borderBottomColor: '#EEEEEE',
+    },
+    sectionTitle: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        color: '#333',
+        marginBottom: 15,
+    },
+    ingredientItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    ingredientText: {
+        fontSize: 16,
+        color: '#444',
+    },
+    ingredientAmount: {
+        fontWeight: 'bold',
+        color: '#C2185B', // Color de acento
+    },
+    ingredientName: {
+        fontStyle: 'italic',
+    },
+    instructionsText: {
+        fontSize: 16,
+        lineHeight: 24,
+        color: '#555',
+    },
+    errorText: {
+        color: 'red',
+        textAlign: 'center',
+        marginTop: 20,
+    }
+});
+
+export default RecipeDetailScreen;
